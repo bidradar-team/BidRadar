@@ -1,3 +1,4 @@
+// Domain eligibility rules for matching company profiles against tender criteria.
 import 'package:intl/intl.dart';
 
 import '../../core/geo/countries.dart';
