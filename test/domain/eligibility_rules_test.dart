@@ -1,3 +1,4 @@
+// Unit tests covering sector, country, turnover, and deadline eligibility rules.
 import 'package:bidradar/data/models/models.dart';
 import 'package:bidradar/domain/rules/eligibility_rules.dart';
 import 'package:flutter_test/flutter_test.dart';
