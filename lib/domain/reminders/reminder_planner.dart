@@ -1,3 +1,4 @@
+// Deadline reminder schedule planner for tracked tenders.
 import 'package:intl/intl.dart';
 
 import '../../data/models/models.dart';
