@@ -6,7 +6,7 @@ import '../../core/theme/status_colors.dart';
 import '../../core/theme/tokens.dart';
 
 /// Fit score 0 to 100 as a ring (coloured by band) plus the number (tabular
-/// figures so lists don't jitter). `null` shows a dash for "not scored yet".
+/// figures so lists don't jitter). `null` shows a hyphen for "not scored yet".
 /// The ring fills in when it first appears, unless animations are off.
 class FitScoreBadge extends StatelessWidget {
   const FitScoreBadge({
@@ -82,7 +82,7 @@ class FitScoreBadge extends StatelessWidget {
             Column(
               mainAxisSize: MainAxisSize.min,
               children: [
-                Text(value?.toString() ?? '–', style: numberStyle),
+                Text(value?.toString() ?? '-', style: numberStyle),
                 if (label != null)
                   Text(
                     label!,

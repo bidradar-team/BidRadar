@@ -247,7 +247,8 @@ class _ProgressRings extends ConsumerWidget {
     final tasks = [for (final bid in bids) ...bid.tasks];
     final done = tasks.where((t) => t.done).length;
 
-    String pct(double? v) => v == null ? '–' : '${(v * 100).round()}%';
+    String pct(double? v) => v == null ? '-' : '${(v * 100).round()}%';
+    String spoken(double? v) => v == null ? 'not available' : pct(v);
 
     final rings = [
       (
@@ -286,7 +287,7 @@ class _ProgressRings extends ConsumerWidget {
           for (final (label, value, sub, color) in rings)
             Expanded(
               child: Semantics(
-                label: '$label ${pct(value)}, $sub',
+                label: '$label ${spoken(value)}, $sub',
                 excludeSemantics: true,
                 child: Column(
                   children: [

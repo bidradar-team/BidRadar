@@ -113,6 +113,9 @@ class InsightsPage extends ConsumerWidget {
   }
 }
 
+/// A ring with no value yet shows this; screen readers hear "not available".
+const _noValue = '-';
+
 /// The black hero card: win rate, open bids and AI agreement as rings.
 class _StatRow extends StatelessWidget {
   const _StatRow({required this.stats});
@@ -121,7 +124,7 @@ class _StatRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final b = context.brand;
-    String pct(double? v) => v == null ? '–' : '${(v * 100).round()}%';
+    String pct(double? v) => v == null ? _noValue : '${(v * 100).round()}%';
     final open = stats.open + stats.decided == 0
         ? null
         : stats.open / (stats.open + stats.decided);
@@ -191,7 +194,7 @@ class _Stat extends StatelessWidget {
     final b = context.brand;
     final target = ring ?? 0;
     return Semantics(
-      label: '$label $value. $detail',
+      label: '$label ${value == _noValue ? 'not available' : value}. $detail',
       excludeSemantics: true,
       child: Column(
         children: [
