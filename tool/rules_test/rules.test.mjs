@@ -8,6 +8,7 @@
 // repositories), so a rules change that would refuse a real write fails
 // here first.
 import { after, before, beforeEach, describe, test } from 'node:test';
+import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import {
   assertFails,
@@ -523,6 +524,30 @@ const scanned = (overrides = {}) =>
     ...overrides,
   });
 
+/** A World Bank tender as WorldBankClient builds it. */
+const worldBank = (overrides = {}) =>
+  tender({
+    source: 'worldbank',
+    sourceId: 'OP000123',
+    cpvCodes: [],
+    url:
+      'https://projects.worldbank.org/en/projects-operations/' +
+      'procurement-detail/OP000123',
+    ...overrides,
+  });
+
+const TED_PATH = 'tenders/ted_612345-2026';
+const WB_PATH = 'tenders/worldbank_OP000123';
+
+/** Fails with the field's name when a write that should fail succeeds. */
+async function refused(write, what) {
+  try {
+    await assertFails(write);
+  } catch (e) {
+    throw new Error(`${what}: ${e.message}`);
+  }
+}
+
 describe('tenders', () => {
   test('the sync saves and refreshes a tender on any phone', async () => {
     await assertSucceeds(
@@ -587,6 +612,111 @@ describe('tenders', () => {
         doc(env.unauthenticatedContext().firestore(), 'tenders/ted_612345-2026'),
         tender(),
       ),
+    );
+  });
+
+  test('a change notice moves the deadline of a saved tender', async () => {
+    await seed({ [TED_PATH]: tender() });
+    // As FirestoreSyncStore.extendDeadlines sends it: the deadline alone,
+    // in a batch, from a phone of any company.
+    const db = as('rival');
+    const batch = writeBatch(db);
+    batch.update(doc(db, TED_PATH), { deadline: '2027-01-15T10:00:00.000Z' });
+    await assertSucceeds(batch.commit());
+    assert.equal(
+      await read(TED_PATH, (d) => d.deadline),
+      '2027-01-15T10:00:00.000Z',
+    );
+  });
+
+  test('a sync may refresh the text, its hash and the fetch time', async () => {
+    await seed({ [WB_PATH]: worldBank() });
+    await assertSucceeds(
+      setDoc(
+        doc(as('rival'), WB_PATH),
+        worldBank({
+          noticeText: 'Amended notice text',
+          textHash: '0123456789abcdef0123',
+          fetchedAt: '2026-11-28T06:30:00.000Z',
+          deadline: '2027-01-10T08:00:00.000Z',
+        }),
+      ),
+    );
+  });
+
+  test('nobody changes who or what a saved tender is', async () => {
+    const identity = {
+      title: 'Something else',
+      buyer: 'Another buyer',
+      country: 'ESP',
+      cpvCodes: ['45000000'],
+      estimatedValue: 1,
+      currency: 'USD',
+      minTurnover: 99999999,
+      url: 'https://example.com/not-the-notice',
+      documentUrls: ['https://example.com/not-the-notice.pdf'],
+    };
+    for (const [path, base] of [
+      [TED_PATH, tender],
+      [WB_PATH, worldBank],
+    ]) {
+      await seed({ [path]: base() });
+      const db = as('rival');
+      for (const [field, value] of Object.entries(identity)) {
+        await refused(
+          setDoc(doc(db, path), base({ [field]: value })),
+          `${path} set ${field}`,
+        );
+        await refused(
+          updateDoc(doc(db, path), { [field]: value }),
+          `${path} update ${field}`,
+        );
+      }
+      // Not even the phone that saved it, and not by leaving a field out.
+      const noUrl = base();
+      delete noUrl.url;
+      await refused(setDoc(doc(manager(), path), noUrl), `${path} drop url`);
+    }
+    assert.equal(await read(TED_PATH, (d) => d.buyer), 'Ministry');
+  });
+
+  test('one identity change refuses the whole batch', async () => {
+    // Why FirestoreSyncStore writes a refused batch again one by one.
+    await seed({ [TED_PATH]: tender() });
+    const db = manager();
+    const batch = writeBatch(db);
+    batch.set(doc(db, WB_PATH), worldBank());
+    batch.set(doc(db, TED_PATH), tender({ country: 'ESP' }));
+    await assertFails(batch.commit());
+    assert.equal(await read(WB_PATH), null);
+    await assertSucceeds(setDoc(doc(db, WB_PATH), worldBank()));
+  });
+
+  test('a deadline for a tender never saved is refused', async () => {
+    await assertFails(
+      updateDoc(doc(manager(), TED_PATH), {
+        deadline: '2027-01-15T10:00:00.000Z',
+      }),
+    );
+  });
+
+  test('a time the app could not read back is refused', async () => {
+    const db = manager();
+    for (const bad of [
+      { deadline: 'next Friday' },
+      { deadline: 1767225600000 },
+      { deadline: '2026-12-20' },
+      { fetchedAt: '26/11/2026' },
+    ]) {
+      await refused(
+        setDoc(doc(db, TED_PATH), tender(bad)),
+        `create ${JSON.stringify(bad)}`,
+      );
+    }
+    await seed({ [TED_PATH]: tender() });
+    await refused(
+      updateDoc(doc(db, TED_PATH), { deadline: 'soon' }),
+      'update deadline soon',
     );
   });
 });
