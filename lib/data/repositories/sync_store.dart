@@ -8,6 +8,11 @@ import '../models/models.dart';
 abstract interface class SyncStore {
   Future<void> saveTenders(List<Tender> tenders);
 
+  /// Moves the deadline of shared tenders that a TED change notice extended
+  /// (see `TenderCache.upsertAll`). Only the deadline is written, so the
+  /// shared doc keeps its own identity and links.
+  Future<void> extendDeadlines(List<Tender> tenders);
+
   /// Append-only audit records. A rules veto has a deterministic ID, so the
   /// same veto may come again (from another phone, or after a reinstall);
   /// recording it again is a no-op and never fails the other verdicts.
@@ -23,10 +28,18 @@ class FirestoreSyncStore implements SyncStore {
   static const batchSize = 400;
 
   @override
-  Future<void> saveTenders(List<Tender> tenders) => _write(
-    tenders,
-    (b, t) => b.set(_db.collection('tenders').doc(t.id), t.toJson()),
-  );
+  Future<void> saveTenders(List<Tender> tenders) =>
+      _writeTenders(tenders, (b, doc, t) => b.set(doc, t.toJson()));
+
+  @override
+  Future<void> extendDeadlines(List<Tender> tenders) =>
+      _writeTenders(tenders, (b, doc, t) => b.update(doc, deadlineOf(t)));
+
+  /// The one field a change notice moves on the shared doc, in the same
+  /// format as [Tender.toJson].
+  static Map<String, Object?> deadlineOf(Tender t) => {
+    'deadline': t.toJson()['deadline'],
+  };
 
   @override
   Future<void> recordVerdicts(List<Verdict> verdicts) async {
@@ -68,6 +81,71 @@ class FirestoreSyncStore implements SyncStore {
     } on FirebaseException catch (e) {
       if (e.code != 'permission-denied') rethrow;
       Log.info('sync', 'audit record $id already exists, not rewritten');
+    }
+  }
+
+  /// Commits [items] in one batch. The rules refuse a whole batch when one
+  /// write in it is refused: a tender whose identity differs from the
+  /// shared doc (firestore.rules lets a sync change only its deadline, text
+  /// and fetch time), or a deadline for a doc that is not there. So a
+  /// refused batch is written again one item at a time, at most once each,
+  /// and only the refused items are skipped. Throws when nothing could be
+  /// written, so the sync still reports a cloud save that failed outright.
+  static Future<void> commitOrSplit<T>(
+    List<T> items, {
+    required Future<void> Function(List<T> items) commit,
+    required String Function(T item) idOf,
+  }) async {
+    try {
+      await commit(items);
+    } on FirebaseException catch (e) {
+      if (!isRefusal(e) || items.length < 2) rethrow;
+      Log.info('sync', 'batch of ${items.length} refused, writing one by one');
+      final written = await Future.wait([
+        for (final item in items) writeOrSkip(idOf(item), () => commit([item])),
+      ]);
+      if (!written.contains(true)) rethrow;
+    }
+  }
+
+  /// A refusal that concerns one doc: the rules said no, or the doc to
+  /// update is not there.
+  static bool isRefusal(FirebaseException e) =>
+      e.code == 'permission-denied' || e.code == 'not-found';
+
+  /// Writes one doc. A refusal is logged and skipped; true if written.
+  static Future<bool> writeOrSkip(
+    String id,
+    Future<void> Function() write,
+  ) async {
+    try {
+      await write();
+      return true;
+    } on FirebaseException catch (e) {
+      if (!isRefusal(e)) rethrow;
+      Log.info('sync', 'tender $id skipped: ${e.code}');
+      return false;
+    }
+  }
+
+  Future<void> _writeTenders(
+    List<Tender> tenders,
+    void Function(WriteBatch, DocumentReference<Map<String, dynamic>>, Tender)
+    add,
+  ) async {
+    final docs = _db.collection('tenders');
+    for (var i = 0; i < tenders.length; i += batchSize) {
+      await commitOrSplit(
+        tenders.skip(i).take(batchSize).toList(),
+        idOf: (t) => t.id,
+        commit: (chunk) {
+          final batch = _db.batch();
+          for (final t in chunk) {
+            add(batch, docs.doc(t.id), t);
+          }
+          return batch.commit();
+        },
+      );
     }
   }
 

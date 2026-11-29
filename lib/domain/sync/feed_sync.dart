@@ -110,10 +110,12 @@ class FeedSync {
     // 5. Firestore, best effort: the local cache is already updated.
     // Offline, a commit only completes once the server confirms it; the
     // writes stay queued in Firestore's local cache, so a timeout loses
-    // nothing.
+    // nothing. A change notice that extended a known tender moves the
+    // shared deadline too, so the other phones see the later date.
     try {
       await Future.wait([
         store.saveTenders(written.added),
+        store.extendDeadlines(written.extended),
         store.recordVerdicts(vetoes),
       ]).timeout(storeTimeout);
     } on TimeoutException {

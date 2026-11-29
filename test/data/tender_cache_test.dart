@@ -74,10 +74,43 @@ void main() {
       expect(all.single.deadline, d2);
     });
 
+    test(
+      'lists the moved tender so the sync can move the shared one',
+      () async {
+        await cache.upsertAll([t('1', hash: 'same', deadline: d1)]);
+        final r = await cache.upsertAll([t('2', hash: 'same', deadline: d2)]);
+        expect(r.extended.map((e) => e.id), ['ted_1']);
+        expect(r.extended.single.deadline, d2);
+        expect(r.updated.map((e) => e.id), contains('ted_1'));
+      },
+    );
+
+    test('2 change notices in one batch list it once, latest date', () async {
+      final d3 = DateTime.utc(2026, 12, 30, 10);
+      await cache.upsertAll([t('1', hash: 'same', deadline: d1)]);
+      final r = await cache.upsertAll([
+        t('2', hash: 'same', deadline: d2),
+        t('3', hash: 'same', deadline: d3),
+      ]);
+      expect(r.extended.map((e) => e.id), ['ted_1']);
+      expect(r.extended.single.deadline, d3);
+    });
+
+    test('new in the same batch: added with the later deadline', () async {
+      final r = await cache.upsertAll([
+        t('1', hash: 'same', deadline: d1),
+        t('2', hash: 'same', deadline: d2),
+      ]);
+      expect(r.added.map((e) => e.id), ['ted_1']);
+      expect(r.added.single.deadline, d2);
+      expect(r.extended, isEmpty, reason: 'the first save carries it');
+    });
+
     test('an older or earlier twin does not move it back', () async {
       await cache.upsertAll([t('2', hash: 'same', deadline: d2)]);
-      await cache.upsertAll([t('1', hash: 'same', deadline: d1)]);
+      final r = await cache.upsertAll([t('1', hash: 'same', deadline: d1)]);
       expect((await cache.byId('ted_2'))!.deadline, d2);
+      expect(r.extended, isEmpty);
     });
 
     test('another buyer with the same text changes nothing', () async {
