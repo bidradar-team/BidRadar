@@ -2,7 +2,7 @@
 
 ## Automated tests
 
-`flutter test` runs 343 tests in CI on every pull request (232 before the 27 Nov 2026 fixes).
+`flutter test` runs 449 tests in CI on every pull request (343 after the 27 Nov 2026 fixes, 232 before them).
 
 | Area | What is covered |
 |---|---|
@@ -10,17 +10,18 @@
 | Rule integrity | An AI that always answers BID never produces a BID for expired, wrong-country or wrong-sector tenders, and is never called for them |
 | Bid agent | Quote verification on whole words (at least 3 words), guards (NO_BID needs a requirement not met, BID needs every requirement known), the 3-call cap, quota and request-limit errors, rejected quotes named on retry, timeouts, malformed answers, `ai_unavailable` |
 | AI setup | The App Check fallback, the profile fingerprint, the prompt treating notice text as data |
-| Sources | TED and World Bank clients against recorded live responses, failure handling, country names, local time zones for deadlines, TED change notices |
-| Sync | Dedup, notices that closed earlier today, repeated vetoes, 1 failing notice not blocking the rest, pruning, Firestore failure and offline timeout, per-sync AI limit, verdict reuse by notice and profile, database migrations |
+| Sources | TED and World Bank clients against recorded live responses, failure handling, country names, local time zones for deadlines, TED change notices moving the cached and the shared deadline |
+| Sync | Dedup, notices that closed earlier today, repeated vetoes, 1 failing notice not blocking the rest, pruning, Firestore failure and offline timeout, a refused tender skipped without losing the rest of the batch, per-sync AI limit, verdict reuse by notice and profile, database migrations |
 | Workflow | Watch, request approval, owner decision, checklist, stages, loss reasons, writing only changed fields, failed or queued writes reported as such |
 | Session | Live invites with decline, verified email for invites, loading while membership loads, sign-out clearing local data, bid listeners ending |
 | Reminders | 7/3/1-day plan, past times skipped, Monday digest, plans applied 1 at a time with the latest winning, the notification permission and the Profile switches |
-| Scan | Lenient parsing, required confirmations shown under each field, a failed save keeping the form, any year in the date picker, the turnover rule on scanned notices, verdicts stored with the profile |
+| Scan | Lenient parsing, required confirmations shown under each field, a failed save keeping the form, any year in the date picker, the turnover rule on scanned notices, verdicts stored with the profile, the camera released in the background and started again on return (with a fake camera) |
 | Insights | Win rate, AI agreement, fit bands, best buyers and sectors |
 | Accessibility | Every page with realistic data, in light and dark: 48 dp tap targets, labelled controls, WCAG text contrast. The Deadlines calendar and bid cards at 200% text on a small phone |
+| Configuration changes | Every main page in landscape (915 by 412 dp) and at 200% text, in light and dark, scrolled to the end. The page and tab restored after Android kills the app, still checked against the sign-in and owner rules. Typed text and focus kept when the phone turns. The Feed header and the approval dialog on a 411 dp phone with the app's own font |
 | Error states | Pages show an error with a retry, never a fake empty state. Offline saves and invites end after 10 s |
 
-The Firestore security rules have their own tests in `tool/rules_test/rules.test.mjs`, run on the local emulator with a demo project ID, never the live project. CI runs them in a separate job. They cover owner-only approval on create and update, what a bid manager may change, invites (re-send, clash, verified email) and the shape of tender documents.
+The Firestore security rules have their own tests in `tool/rules_test/rules.test.mjs`, run on the local emulator with a demo project ID, never the live project. CI runs them in a separate job. They cover owner-only approval on create and update, what a bid manager may change, invites (re-send, clash, verified email), the shape of tender documents, and which tender fields a sync may change after the first save (43 tests).
 
 The evaluation harness (objective O2) is separate: see `eval/README.md`.
 
@@ -76,11 +77,26 @@ A review of the whole app before the next phase found these problems. Each fix h
 - **Time zones:** World Bank deadlines were read as UTC, about 5.5 hours late for Sri Lanka. They are now read in the buyer's local time.
 - **Smaller fixes:** invites (live, decline, re-send, verified email, offline), sign-out clearing local data, the onboarding flash after sign-in, failed writes shown as success, scan form and camera lifecycle, the date picker range, the camera preview shape, offline saves that never ended, reminder plans racing, the notification icon, the profile fingerprint on verdicts, and layouts at 200% text.
 
+### Fixed on 29 Nov 2026
+
+- **Process death:** the app reopened on the Feed after Android killed it. Pages and tabs are now restored. The router waits until sign-in and company are known, so a restored page passes the normal redirect, and the sign-in flash at cold start is gone.
+- **Landscape and 200% text:** the fit score, tender details, turnover and currency, and the invite title overflowed. They now shrink, wrap or stack.
+- **Rotation:** typed text in Scan review, company details and onboarding is kept, with focus.
+- **Shared tender writes:** a change notice now moves the shared deadline. The rules lock a saved tender's identity and links.
+- **Small UI fixes:** plurals ("1 tender"), a long company name in the Feed header, and the approval dialog buttons on a narrow phone.
+- **Tests:** a camera lifecycle test with a fake camera, a timing-sensitive listener test that now waits for its condition, and no en dash placeholders.
+
+## Known limits
+
+- Any signed-in user can still write a wrong deadline or notice text in the right format to a shared tender. Checking them against TED or the World Bank needs a server, which the free plan does not have.
+- The first company to save a TED notice that covers several countries sets its shared country.
+- After Android kills the app, Scan reopens at the camera, and open dialogs are not restored.
+
 ## Not yet done (needs the team)
 
 - **Deploy the new rules** with `firebase deploy --only firestore:rules`, then install the new build on every phone.
 
-- **Objective O2 labels:** label the 50 notices in `eval/labels.csv`, then re-run `tool/eval/report.py`.
+- **Objective O2 labels:** label the 50 notices in `eval/labels.csv`, then run `python tool/eval/report.py --results eval/results.json eval/labels.csv`. This scores the stored 2 Nov run; a new run on a phone is still needed for the 27 Nov guards.
 - **Objective O3, real firms:** review 10 verdicts with 1 or 2 real small firms. A suggested protocol:
   1. Get consent. Send Gemini only data the firm agreed to share, or use its public profile only.
   2. Create the firm's profile, sync, and pick 10 judged tenders, both BID and not BID.

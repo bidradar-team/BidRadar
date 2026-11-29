@@ -45,11 +45,18 @@ Plans: `BidRadar_Proposal.pdf` and `BidRadar_Architecture_and_Implementation_Pla
   - The O2 evaluation on 50 real notices. See `eval/README.md` and `docs/TESTING.md`. `eval/REPORT.md` was made before the stricter guards and quote checks of 27 Nov 2026, so re-run it before quoting its numbers.
   - **Team task:** label `eval/labels.csv` (O2) and run the real-firm review (O3).
 
+- Final polish (29 Nov 2026): done.
+  - **Process death:** if Android kills BidRadar in the background, it reopens on the same page and tab. The restored page still passes the sign-in and owner rules. Scan reopens at the camera, because the photo and what the AI read live only in memory.
+  - **Rotation and large text:** every main page is tested in landscape (915 by 412 dp) and at 200% text, in light and dark. Text typed into Scan review, company details and onboarding is kept when the phone turns.
+  - **Shared tenders:** a TED change notice now moves the shared tender's deadline in Firestore too. Once a TED or World Bank tender is saved, the rules lock its identity and links; a sync may change only the deadline, the notice text, its hash and the fetch time.
+  - **Screenshots:** `docs/screenshots/` holds renders of the real pages with sample data, made by `tool/screenshots/screens_test.dart`. They are not captured on a phone.
+  - **Evaluation report without a phone:** `python tool/eval/report.py --results eval/results.json eval/labels.csv` rebuilds `eval/REPORT.md` from the stored run once the labels are filled.
+
 Model note: `gemini-3.8-flash` is also free, but it did not answer within 90 s on this project, so the app uses 3.5 Flash-Lite. The model name lives in `GeminiModel.defaultModel`.
 
 ### Testing background sync
 
-Android won't run periodic WorkManager jobs early, even when they are forced through `adb`. In debug builds, the Feed's overflow menu has **Run background sync (debug)**. It queues the same task once, in the background isolate.
+Android won't run periodic WorkManager jobs early, even when they are forced through `adb`. In debug builds, the Profile page has **Run background sync (debug)**. It queues the same task once, in the background isolate.
 
 ### Testing Scan on an emulator
 
@@ -57,7 +64,7 @@ The emulator camera can't see paper. In debug builds the Scan page has **Try a s
 
 Source notes found while building Phase 1:
 - TED's `ACTIVE` scope still returns notices that closed years ago, oldest first. The client asks for open deadlines by date, newest first, and `FeedSync` then drops any notice that closed earlier the same day.
-- TED publishes a change notice under a new number, usually with the same text. It counts as a duplicate, but if it comes from the same buyer with a later deadline, the cached tender takes that deadline.
+- TED publishes a change notice under a new number, usually with the same text. It counts as a duplicate, but if it comes from the same buyer with a later deadline, the cached tender and the shared Firestore tender take that deadline.
 - World Bank notices have no CPV codes and give the country as a name. The sector rule only warns on them, and `lib/core/geo/countries.dart` maps names to alpha-3.
 - World Bank deadlines and dates found in notice text have no time zone. They are read as local time in the buyer's country (`lib/core/geo/local_time.dart`). For a regional or unknown country, the earliest possible time is used and the notice text says so.
 - Neither source states a minimum turnover in a structured field, so the turnover rule fires only when one is known (from scanned notices in Phase 3).
