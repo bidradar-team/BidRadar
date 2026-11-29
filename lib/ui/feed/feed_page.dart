@@ -1,6 +1,5 @@
 import 'dart:async';
 
-import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -12,7 +11,6 @@ import '../../core/theme/app_theme.dart';
 import '../../core/theme/motion.dart';
 import '../../core/theme/tokens.dart';
 import '../../data/models/models.dart';
-import '../../domain/sync/background_sync.dart';
 import '../session/session_providers.dart';
 import '../widgets/app_header.dart';
 import '../widgets/skeletons.dart';
@@ -93,23 +91,6 @@ class _FeedPageState extends ConsumerState<FeedPage> {
                 icon: Icons.fact_check_outlined,
                 tooltip: 'Approvals',
                 onPressed: () => context.push(Routes.approvals),
-              ),
-            if (kDebugMode && profile != null)
-              PopupMenuButton<void>(
-                tooltip: 'Debug',
-                itemBuilder: (_) => [
-                  PopupMenuItem(
-                    onTap: () {
-                      BackgroundSync.runSoonForTesting();
-                      ScaffoldMessenger.of(context).showSnackBar(
-                        const SnackBar(
-                          content: Text('Background sync queued (debug).'),
-                        ),
-                      );
-                    },
-                    child: const Text('Run background sync (debug)'),
-                  ),
-                ],
               ),
           ],
         ),

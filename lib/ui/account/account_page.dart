@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -9,6 +10,7 @@ import '../../core/theme/app_theme.dart';
 import '../../core/theme/motion.dart';
 import '../../core/theme/tokens.dart';
 import '../../data/models/models.dart';
+import '../../domain/sync/background_sync.dart';
 import '../auth/auth_providers.dart';
 import '../feed/feed_view_model.dart';
 import '../insights/insights_view_model.dart';
@@ -612,6 +614,22 @@ class _DataAndHelp extends ConsumerWidget {
                 )
               : null,
         ),
+        // Debug builds only. It used to sit in the Feed header, where it
+        // took the room the company name needs.
+        if (kDebugMode && hasProfile)
+          _NavRow(
+            icon: Icons.bug_report_outlined,
+            title: 'Run background sync (debug)',
+            subtitle: 'Queues the background job once, now',
+            onTap: () {
+              BackgroundSync.runSoonForTesting();
+              ScaffoldMessenger.of(context).showSnackBar(
+                const SnackBar(
+                  content: Text('Background sync queued (debug).'),
+                ),
+              );
+            },
+          ),
         _NavRow(
           icon: Icons.slideshow_rounded,
           title: 'Replay the intro',
