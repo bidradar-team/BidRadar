@@ -1,18 +1,22 @@
 import 'dart:io';
 
 import 'package:bidradar/core/firebase/firebase_bootstrap.dart';
+import 'package:bidradar/core/theme/tokens.dart';
 import 'package:bidradar/data/local/app_database.dart';
 import 'package:bidradar/data/models/models.dart';
 import 'package:bidradar/data/seed/sample_companies.dart';
 import 'package:bidradar/domain/insights/insights.dart';
+import 'package:bidradar/domain/scan/scan.dart';
 import 'package:bidradar/ui/auth/auth_providers.dart';
 import 'package:bidradar/ui/feed/feed_view_model.dart';
 import 'package:bidradar/ui/insights/insights_view_model.dart';
 import 'package:bidradar/ui/onboarding/onboarding_view_model.dart';
 import 'package:bidradar/ui/pipeline/pipeline_view_model.dart';
+import 'package:bidradar/ui/scan/scan_view_model.dart';
 import 'package:bidradar/ui/session/session_providers.dart';
 import 'package:bidradar/ui/tender_detail/tender_detail_view_model.dart';
 import 'package:firebase_auth/firebase_auth.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
@@ -161,6 +165,30 @@ class SampleOnboarding extends OnboardingViewModel {
       OnboardingData(invite: null, samples: samples);
 }
 
+/// What the AI read from a photographed notice, waiting for review.
+class ReviewingScan extends ScanViewModel {
+  @override
+  ScanState build() => const ScanReview(
+    read: ScannedNotice(
+      title: 'Supply and installation of a hospital appointment system',
+      buyer: 'Ministry of Health, Western Province',
+      deadline: null,
+      country: 'LKA',
+      requirements: [
+        'Bidders must hold ISO 9001 certification.',
+        'At least 3 similar contracts in the last 5 years.',
+      ],
+      minTurnover: 150000000,
+      currency: 'LKR',
+    ),
+    ocrText:
+        'INVITATION FOR BIDS. Ministry of Health. Bidders must hold ISO '
+        '9001 certification. Bids must be submitted no later than 30 June '
+        '2027.',
+    imagePath: 'notice.jpg',
+  );
+}
+
 /// The signed-in owner of the sample company.
 class SampleUser extends Fake implements User {
   @override
@@ -194,6 +222,19 @@ final List<Override> signedInOverrides = [
   firebaseReadyProvider.overrideWithValue(true),
   authStateProvider.overrideWith((ref) => Stream.value(SampleUser())),
 ];
+
+/// Loads the app's own font, so text in a test takes the room it takes on a
+/// phone. Without it, tests draw every letter as a square, which is much
+/// wider. Use it in tests that check what fits on 1 line.
+Future<void> loadAppFonts() async {
+  final loader = FontLoader(kFontFamily);
+  for (final weight in ['Regular', 'Medium', 'SemiBold', 'Bold', 'ExtraBold']) {
+    final bytes = File('assets/fonts/PlusJakartaSans-$weight.ttf')
+        .readAsBytesSync();
+    loader.addFont(Future.value(ByteData.sublistView(bytes)));
+  }
+  await loader.load();
+}
 
 /// [sampleOverrides] with [extra] on top. An override in [extra] replaces
 /// the sample one for the same provider (Riverpod refuses 2 for 1).

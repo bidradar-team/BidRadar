@@ -2,7 +2,6 @@ import 'dart:math' as math;
 
 import 'package:bidradar/core/theme/app_theme.dart';
 import 'package:bidradar/data/models/models.dart';
-import 'package:bidradar/domain/scan/scan.dart';
 import 'package:bidradar/ui/account/account_page.dart';
 import 'package:bidradar/ui/approvals/approvals_page.dart';
 import 'package:bidradar/ui/deadlines/deadlines_page.dart';
@@ -29,30 +28,6 @@ import 'sample_app.dart';
 // to the end so lazily built rows are laid out too. Any RenderFlex overflow
 // or other exception during a pump fails the test, and the test framework
 // prints the widget that caused it.
-
-/// What the AI read from a photographed notice, waiting for review.
-class ReviewingScan extends ScanViewModel {
-  @override
-  ScanState build() => const ScanReview(
-    read: ScannedNotice(
-      title: 'Supply and installation of a hospital appointment system',
-      buyer: 'Ministry of Health, Western Province',
-      deadline: null,
-      country: 'LKA',
-      requirements: [
-        'Bidders must hold ISO 9001 certification.',
-        'At least 3 similar contracts in the last 5 years.',
-      ],
-      minTurnover: 150000000,
-      currency: 'LKR',
-    ),
-    ocrText:
-        'INVITATION FOR BIDS. Ministry of Health. Bidders must hold ISO '
-        '9001 certification. Bids must be submitted no later than 30 June '
-        '2027.',
-    imagePath: 'notice.jpg',
-  );
-}
 
 /// Onboarding for a bid manager whose invite waits for a verified email.
 class InvitedOnboarding extends OnboardingViewModel {
