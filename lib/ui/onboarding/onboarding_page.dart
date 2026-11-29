@@ -12,6 +12,7 @@ import '../../data/seed/sample_companies.dart';
 import '../auth/auth_providers.dart';
 import '../widgets/app_header.dart';
 import '../widgets/country_picker.dart';
+import '../widgets/field_pair.dart';
 import '../widgets/state_views.dart';
 import 'onboarding_view_model.dart';
 
@@ -211,42 +212,30 @@ class _OnboardingPageState extends ConsumerState<OnboardingPage> {
                     ),
                   ),
                 const SizedBox(height: Space.lg),
-                Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Expanded(
-                      flex: 3,
-                      child: TextFormField(
-                        controller: _turnover,
-                        decoration: const InputDecoration(
-                          labelText: 'Yearly turnover',
-                          helperText: 'Used to check minimum turnover rules.',
-                        ),
-                        keyboardType: const TextInputType.numberWithOptions(
-                          decimal: true,
-                        ),
-                        textInputAction: TextInputAction.next,
-                        validator: (v) => (parseAmount(v) ?? -1) < 0
-                            ? 'Enter an amount, e.g. 850000.'
-                            : null,
-                      ),
+                FieldPair(
+                  first: TextFormField(
+                    controller: _turnover,
+                    decoration: const InputDecoration(
+                      labelText: 'Yearly turnover',
+                      helperText: 'Used to check minimum turnover rules.',
                     ),
-                    const SizedBox(width: Space.md),
-                    Expanded(
-                      flex: 2,
-                      child: DropdownButtonFormField<String>(
-                        initialValue: _currency,
-                        decoration: const InputDecoration(
-                          labelText: 'Currency',
-                        ),
-                        items: [
-                          for (final c in kCurrencies)
-                            DropdownMenuItem(value: c, child: Text(c)),
-                        ],
-                        onChanged: (v) => setState(() => _currency = v!),
-                      ),
+                    keyboardType: const TextInputType.numberWithOptions(
+                      decimal: true,
                     ),
-                  ],
+                    textInputAction: TextInputAction.next,
+                    validator: (v) => (parseAmount(v) ?? -1) < 0
+                        ? 'Enter an amount, e.g. 850000.'
+                        : null,
+                  ),
+                  second: DropdownButtonFormField<String>(
+                    initialValue: _currency,
+                    decoration: const InputDecoration(labelText: 'Currency'),
+                    items: [
+                      for (final c in kCurrencies)
+                        DropdownMenuItem(value: c, child: Text(c)),
+                    ],
+                    onChanged: (v) => setState(() => _currency = v!),
+                  ),
                 ),
                 const SizedBox(height: Space.lg),
                 TextFormField(
@@ -371,7 +360,12 @@ class _InviteCard extends StatelessWidget {
               children: [
                 Icon(Icons.mail_outline, color: theme.colorScheme.primary),
                 const SizedBox(width: Space.sm),
-                Text('You have an invite', style: theme.textTheme.titleMedium),
+                Expanded(
+                  child: Text(
+                    'You have an invite',
+                    style: theme.textTheme.titleMedium,
+                  ),
+                ),
               ],
             ),
             const SizedBox(height: Space.sm),

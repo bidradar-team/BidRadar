@@ -12,6 +12,7 @@ import '../onboarding/onboarding_page.dart' show parseAmount;
 import '../session/session_providers.dart';
 import '../widgets/app_header.dart';
 import '../widgets/country_picker.dart';
+import '../widgets/field_pair.dart';
 import '../widgets/state_views.dart';
 import 'profile_view_model.dart';
 
@@ -443,38 +444,27 @@ class _CompanySheetState extends ConsumerState<_CompanySheet> {
                 onChanged: (c) => setState(() => _country = c),
               ),
               const SizedBox(height: Space.lg),
-              Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Expanded(
-                    flex: 3,
-                    child: TextFormField(
-                      controller: _turnover,
-                      decoration: const InputDecoration(
-                        labelText: 'Yearly turnover',
-                      ),
-                      keyboardType: const TextInputType.numberWithOptions(
-                        decimal: true,
-                      ),
-                      validator: (v) => (parseAmount(v) ?? -1) < 0
-                          ? 'Enter an amount.'
-                          : null,
-                    ),
+              FieldPair(
+                first: TextFormField(
+                  controller: _turnover,
+                  decoration: const InputDecoration(
+                    labelText: 'Yearly turnover',
                   ),
-                  const SizedBox(width: Space.md),
-                  Expanded(
-                    flex: 2,
-                    child: DropdownButtonFormField<String>(
-                      initialValue: _currency,
-                      decoration: const InputDecoration(labelText: 'Currency'),
-                      items: [
-                        for (final c in kCurrencies)
-                          DropdownMenuItem(value: c, child: Text(c)),
-                      ],
-                      onChanged: (v) => setState(() => _currency = v!),
-                    ),
+                  keyboardType: const TextInputType.numberWithOptions(
+                    decimal: true,
                   ),
-                ],
+                  validator: (v) =>
+                      (parseAmount(v) ?? -1) < 0 ? 'Enter an amount.' : null,
+                ),
+                second: DropdownButtonFormField<String>(
+                  initialValue: _currency,
+                  decoration: const InputDecoration(labelText: 'Currency'),
+                  items: [
+                    for (final c in kCurrencies)
+                      DropdownMenuItem(value: c, child: Text(c)),
+                  ],
+                  onChanged: (v) => setState(() => _currency = v!),
+                ),
               ),
               const SizedBox(height: Space.lg),
               TextFormField(
