@@ -48,6 +48,16 @@ abstract final class Routes {
   static String bid(String id) => '/bid/$id';
 }
 
+/// True once sign-in and company membership are known. The app builds the
+/// router only then (see app.dart), so its first redirect, and a page
+/// restored after Android killed the app, is checked against the real
+/// session instead of a signed-out placeholder while Firebase loads.
+final sessionKnownProvider = Provider<bool>(
+  (ref) =>
+      !ref.watch(firebaseReadyProvider) ||
+      ref.watch(membershipProvider) != Membership.loading,
+);
+
 final routerProvider = Provider<GoRouter>((ref) {
   final firebaseReady = ref.watch(firebaseReadyProvider);
   // Re-run redirects whenever sign-in, membership, role or the intro flag
@@ -65,6 +75,10 @@ final routerProvider = Provider<GoRouter>((ref) {
 
   return GoRouter(
     initialLocation: Routes.feed,
+    // With the app's restorationScopeId, Android brings back the page stack
+    // and the selected tab after it kills the app in the background. The
+    // restored location still goes through the redirect below.
+    restorationScopeId: 'router',
     refreshListenable: refresh,
     redirect: (context, state) => redirectFor(
       location: state.matchedLocation,
@@ -90,6 +104,7 @@ final routerProvider = Provider<GoRouter>((ref) {
         path: Routes.signIn,
         pageBuilder: (context, state) => CustomTransitionPage(
           key: state.pageKey,
+          restorationId: state.pageKey.value,
           child: const SignInPage(),
           transitionDuration: reduceMotion(context)
               ? Duration.zero
@@ -103,12 +118,13 @@ final routerProvider = Provider<GoRouter>((ref) {
           ),
         ),
       ),
-      GoRoute(path: Routes.loading, builder: (_, _) => const _LoadingPage()),
+      GoRoute(path: Routes.loading, builder: (_, _) => const LoadingPage()),
       GoRoute(
         path: Routes.onboarding,
         builder: (_, _) => const OnboardingPage(),
       ),
       StatefulShellRoute.indexedStack(
+        restorationScopeId: 'shell',
         builder: (_, _, shell) => AppShell(shell: shell),
         branches: [
           _branch(Routes.feed, const FeedPage()),
@@ -163,6 +179,7 @@ Page<void> _page(
   SharedAxisTransitionType axis = SharedAxisTransitionType.horizontal,
 }) => CustomTransitionPage<void>(
   key: state.pageKey,
+  restorationId: state.pageKey.value,
   child: child,
   transitionDuration: reduceMotion(context) ? Duration.zero : Motion.long,
   reverseTransitionDuration: reduceMotion(context)
@@ -177,7 +194,10 @@ Page<void> _page(
   ),
 );
 
+/// Each tab keeps its own navigator; its restoration id is the tab's path
+/// without the slash ("feed").
 StatefulShellBranch _branch(String path, Widget page) => StatefulShellBranch(
+  restorationScopeId: path.substring(1),
   routes: [GoRoute(path: path, builder: (_, _) => page)],
 );
 
@@ -218,8 +238,10 @@ String? redirectFor({
   }
 }
 
-class _LoadingPage extends StatelessWidget {
-  const _LoadingPage();
+/// A spinner while the session loads: on the /loading route, and at start
+/// before the router exists.
+class LoadingPage extends StatelessWidget {
+  const LoadingPage({super.key});
 
   @override
   Widget build(BuildContext context) => const GradientBackground(
