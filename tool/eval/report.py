@@ -2,9 +2,13 @@
 
 Usage:
     python tool/eval/report.py <harness log> [eval/labels.csv]
+    python tool/eval/report.py --results eval/results.json [eval/labels.csv]
 
 The log is the stdout of
     flutter test integration_test/eval_test.dart -d <device>
+and replaces eval/results.json. With --results, the report is built from
+the per-notice results of an earlier run instead: no device, no new AI
+calls, and that file is left as it is.
 Agreement with human labels is reported only for rows a person labelled
 (label column = BID, NO_BID or REVIEW).
 """
@@ -43,12 +47,25 @@ def pct(a, b):
 
 
 def main():
-    log = sys.argv[1]
-    labels = load_labels(sys.argv[2] if len(sys.argv) > 2 else "eval/labels.csv")
-    rows = load_results(log)
-    os.makedirs("eval", exist_ok=True)
-    with open("eval/results.json", "w", encoding="utf-8") as f:
-        json.dump(rows, f, indent=1)
+    args = sys.argv[1:]
+    stored = bool(args) and args[0] == "--results"
+    if stored:
+        args = args[1:]
+    if not args:
+        sys.exit(__doc__)
+    source = args[0]
+    labels = load_labels(args[1] if len(args) > 1 else "eval/labels.csv")
+    if stored:
+        with open(source, encoding="utf-8") as f:
+            rows = json.load(f)
+    else:
+        rows = load_results(source)
+    if not rows:
+        sys.exit(f"No results in {source}, so nothing was written.")
+    if not stored:
+        os.makedirs("eval", exist_ok=True)
+        with open("eval/results.json", "w", encoding="utf-8") as f:
+            json.dump(rows, f, indent=1)
 
     judged = [r for r in rows if r["rules_passed"]]
     vetoed = [r for r in rows if not r["rules_passed"]]
@@ -83,6 +100,10 @@ def main():
       "split across 3 synthetic company profiles. Run with "
       "`gemini-3.5-flash-lite` through the app's own pipeline: "
       "hard rules, then Gemini, then quote verification, then guards.\n")
+    if stored:
+        w(f"Built from the stored per-notice results in `{source.replace(os.sep, '/')}`. "
+          "The pipeline was not re-run for this report, so every verdict is "
+          "the one recorded in that run.\n")
     w("## Pipeline\n")
     w("| Measure | Result |\n|---|---|")
     w(f"| Removed by hard rules (AI never called) | {pct(len(vetoed), len(rows))} |")
