@@ -1,6 +1,7 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../core/text/text_utils.dart';
 import '../../data/local/app_database.dart';
 import '../../data/models/models.dart';
 import '../../data/providers.dart';
@@ -259,7 +260,8 @@ final syncViewModelProvider = NotifierProvider<SyncViewModel, SyncState>(
 /// World Bank: no connection".
 String syncSummary(SyncReport r) => [
   r.added == 0 ? 'No new tenders' : '${r.added} new',
-  if (r.matched > 0) '${r.matched} match',
+  if (r.matched > 0)
+    '${r.matched} ${TextUtils.plural(r.matched, 'matches', 'match')}',
   if (r.vetoed > 0) '${r.vetoed} removed by rules',
   if (r.judged > 0) '${r.judged} judged by AI (${r.bids} BID)',
   ...r.errors,

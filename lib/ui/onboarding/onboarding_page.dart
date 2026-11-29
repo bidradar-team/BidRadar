@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 
 import '../../core/geo/countries.dart';
+import '../../core/text/text_utils.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/theme/tokens.dart';
 import '../../data/models/models.dart';
@@ -431,7 +432,7 @@ class _SampleTile extends StatelessWidget {
         title: Text(c.name),
         subtitle: Text(
           '${Countries.nameOf(c.country)} · $money · '
-          '${sample.profile.cpvCodes.length} sectors',
+          '${TextUtils.count(sample.profile.cpvCodes.length, 'sector', 'sectors')}',
         ),
         trailing: const Icon(Icons.chevron_right),
         onTap: onTap,

@@ -2,6 +2,7 @@ import 'package:fl_chart/fl_chart.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../core/text/text_utils.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/theme/motion.dart';
 import '../../core/theme/status_colors.dart';
@@ -405,7 +406,7 @@ class _FitChart extends StatelessWidget {
                 getTooltipColor: (_) => scheme.inverseSurface,
                 getTooltipItem: (g, _, rod, _) => BarTooltipItem(
                   'Fit ${InsightsStats.bandLabels[g.x]}: '
-                  '${rod.toY.toInt()} tenders',
+                  '${TextUtils.count(rod.toY.toInt(), 'tender', 'tenders')}',
                   TextStyle(color: scheme.onInverseSurface),
                 ),
               ),

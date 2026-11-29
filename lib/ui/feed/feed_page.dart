@@ -7,6 +7,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../core/router/app_router.dart';
+import '../../core/text/text_utils.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/theme/motion.dart';
 import '../../core/theme/tokens.dart';
@@ -213,9 +214,7 @@ class _FeedPageState extends ConsumerState<FeedPage> {
                     ),
                   ),
                   Text(
-                    visible.length == 1
-                        ? '1 tender'
-                        : '${visible.length} tenders',
+                    TextUtils.count(visible.length, 'tender', 'tenders'),
                     style: theme.textTheme.labelLarge?.copyWith(color: b.ink2),
                   ),
                 ],
@@ -227,7 +226,9 @@ class _FeedPageState extends ConsumerState<FeedPage> {
               child: EmptyState(
                 icon: Icons.filter_alt_off_outlined,
                 title: 'Nothing matches these filters',
-                message: '${items.length} tenders are hidden by the filters.',
+                message:
+                    '${TextUtils.count(items.length, 'tender is', 'tenders are')} '
+                    'hidden by the filters.',
                 actionLabel: 'Clear filters',
                 onAction: () {
                   _search.clear();
@@ -350,6 +351,16 @@ class _SummaryHero extends StatelessWidget {
       return d != null && d.isAfter(now) && d.difference(now).inDays < 7;
     }).length;
     const tabular = [FontFeature.tabularFigures()];
+    final bidWords = TextUtils.plural(
+      bid,
+      'tender the AI says bid',
+      'tenders the AI says bid',
+    );
+    final closingWords = TextUtils.plural(
+      closing,
+      'closes in 7 days',
+      'close in 7 days',
+    );
 
     Widget smallStat(int n, String label) => Text.rich(
       TextSpan(
@@ -371,7 +382,7 @@ class _SummaryHero extends StatelessWidget {
     return Semantics(
       container: true,
       label:
-          '$bid tenders the AI says bid. $closing close in 7 days. '
+          '$bid $bidWords. $closing $closingWords. '
           '${items.length} saved. $updated.',
       excludeSemantics: true,
       child: Container(
@@ -436,7 +447,7 @@ class _SummaryHero extends StatelessWidget {
                       const SizedBox(width: 10),
                       Flexible(
                         child: Text(
-                          'tenders the AI says bid',
+                          bidWords,
                           style: theme.textTheme.titleSmall?.copyWith(
                             color: b.onHero,
                             height: 1.25,
@@ -450,7 +461,7 @@ class _SummaryHero extends StatelessWidget {
                     spacing: 16,
                     runSpacing: 4,
                     children: [
-                      smallStat(closing, 'close in 7 days'),
+                      smallStat(closing, closingWords),
                       smallStat(items.length, 'saved'),
                     ],
                   ),

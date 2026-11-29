@@ -4,6 +4,7 @@ import 'package:intl/intl.dart';
 
 import '../../core/firebase/firebase_bootstrap.dart';
 import '../../core/geo/countries.dart';
+import '../../core/text/text_utils.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/theme/tokens.dart';
 import '../../data/models/models.dart';
@@ -333,7 +334,7 @@ class _CompanyHeader extends ConsumerWidget {
                   const SizedBox(height: Space.xs),
                   Text(
                     '${Countries.nameOf(company.country)} · $money · '
-                    '${company.teamSize} people',
+                    '${TextUtils.count(company.teamSize, 'person', 'people')}',
                     style: theme.textTheme.bodyMedium?.copyWith(
                       color: theme.colorScheme.onSurfaceVariant,
                     ),
