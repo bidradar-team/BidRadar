@@ -76,7 +76,8 @@ void main() {
 
       final t = tenders.first;
       expect(t.id, 'ted_711841-2026');
-      expect(t.title, startsWith('Spain – Maintenance of information'));
+      // TED's own title, with its en dash written as an escape.
+      expect(t.title, startsWith('Spain \u2013 Maintenance of information'));
       expect(t.buyer, contains('COMUNIDAD DE MADRID'));
       expect(t.country, 'ESP');
       expect(t.cpvCodes, ['72267100', '72261000', '48000000']); // deduped
