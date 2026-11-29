@@ -225,7 +225,9 @@ class BrandAppBar extends StatelessWidget implements PreferredSizeWidget {
             ),
           Text(
             title,
-            // Long company names wrap to a second, smaller line.
+            // Long company names wrap to a second, smaller line. AppBar
+            // turns wrapping off for its title, so turn it back on here.
+            softWrap: large,
             maxLines: large ? 2 : 1,
             overflow: TextOverflow.ellipsis,
             style:

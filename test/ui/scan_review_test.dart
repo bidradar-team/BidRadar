@@ -94,7 +94,13 @@ void main() {
     tester,
   ) async {
     await openReview(tester, OldYearReader());
-    await tester.tap(find.text('Deadline'));
+    // The label is drawn by the field's decoration and takes no taps, so
+    // tap the field that holds it.
+    final field = find.ancestor(
+      of: find.text('Deadline'),
+      matching: find.byType(InkWell),
+    );
+    await tester.tap(field.first);
     await tester.pumpAndSettle();
     expect(find.byType(DatePickerDialog), findsOneWidget);
   });

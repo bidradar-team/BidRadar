@@ -28,6 +28,14 @@ class CountingBidRepository extends Fake implements BidRepository {
 
 Future<void> settle() => Future<void>.delayed(const Duration(milliseconds: 5));
 
+/// Waits until [done] holds, up to 2 s, so a busy machine cannot fail the test.
+Future<void> until(bool Function() done) async {
+  final stop = DateTime.now().add(const Duration(seconds: 2));
+  while (!done() && DateTime.now().isBefore(stop)) {
+    await Future<void>.delayed(const Duration(milliseconds: 1));
+  }
+}
+
 void main() {
   test('leaving the bid page ends its listener', () async {
     final repo = CountingBidRepository();
@@ -42,11 +50,11 @@ void main() {
     await settle();
 
     final page = c.listen(bidProvider('c1_ted_1'), (_, _) {});
-    await settle();
+    await until(() => repo.open == 1);
     expect(repo.open, 1);
 
     page.close();
-    await settle();
+    await until(() => repo.open == 0);
     expect(repo.open, 0);
   });
 
@@ -63,11 +71,13 @@ void main() {
     addTearDown(c.dispose);
     c.listen(bidProvider('c1_ted_1'), (_, _) {});
     auth.add(FakeUser());
-    await settle();
+    await until(() => repo.open == 1);
     expect(repo.open, 1);
 
     auth.add(null);
-    await settle();
+    await until(
+      () => repo.open == 0 && c.read(bidProvider('c1_ted_1')).value == null,
+    );
     expect(repo.open, 0);
     expect(c.read(bidProvider('c1_ted_1')).value, isNull);
   });

@@ -14,6 +14,13 @@ abstract final class TextUtils {
       .replaceAll(RegExp(r'\s+'), ' ')
       .trim();
 
+  /// The word that agrees with [n]: [one] for exactly 1, else [many].
+  static String plural(int n, String one, String many) => n == 1 ? one : many;
+
+  /// "1 tender", "0 tenders", "3 tenders".
+  static String count(int n, String one, String many) =>
+      '$n ${plural(n, one, many)}';
+
   /// SHA-256 of [normalise]d text, hex encoded.
   static String hash(String s) =>
       sha256.convert(utf8.encode(normalise(s))).toString();
@@ -47,8 +54,8 @@ abstract final class TextUtils {
       '&gt;': '>',
       '&quot;': '"',
       '&apos;': "'",
-      '&ndash;': '–',
-      '&mdash;': '—',
+      '&ndash;': '\u2013',
+      '&mdash;': '\u2014',
       '&rsquo;': '’',
       '&lsquo;': '‘',
       '&ldquo;': '“',

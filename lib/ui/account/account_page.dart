@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -9,6 +10,7 @@ import '../../core/theme/app_theme.dart';
 import '../../core/theme/motion.dart';
 import '../../core/theme/tokens.dart';
 import '../../data/models/models.dart';
+import '../../domain/sync/background_sync.dart';
 import '../auth/auth_providers.dart';
 import '../feed/feed_view_model.dart';
 import '../insights/insights_view_model.dart';
@@ -247,7 +249,8 @@ class _ProgressRings extends ConsumerWidget {
     final tasks = [for (final bid in bids) ...bid.tasks];
     final done = tasks.where((t) => t.done).length;
 
-    String pct(double? v) => v == null ? '–' : '${(v * 100).round()}%';
+    String pct(double? v) => v == null ? '-' : '${(v * 100).round()}%';
+    String spoken(double? v) => v == null ? 'not available' : pct(v);
 
     final rings = [
       (
@@ -286,7 +289,7 @@ class _ProgressRings extends ConsumerWidget {
           for (final (label, value, sub, color) in rings)
             Expanded(
               child: Semantics(
-                label: '$label ${pct(value)}, $sub',
+                label: '$label ${spoken(value)}, $sub',
                 excludeSemantics: true,
                 child: Column(
                   children: [
@@ -611,6 +614,22 @@ class _DataAndHelp extends ConsumerWidget {
                 )
               : null,
         ),
+        // Debug builds only. It used to sit in the Feed header, where it
+        // took the room the company name needs.
+        if (kDebugMode && hasProfile)
+          _NavRow(
+            icon: Icons.bug_report_outlined,
+            title: 'Run background sync (debug)',
+            subtitle: 'Queues the background job once, now',
+            onTap: () {
+              BackgroundSync.runSoonForTesting();
+              ScaffoldMessenger.of(context).showSnackBar(
+                const SnackBar(
+                  content: Text('Background sync queued (debug).'),
+                ),
+              );
+            },
+          ),
         _NavRow(
           icon: Icons.slideshow_rounded,
           title: 'Replay the intro',

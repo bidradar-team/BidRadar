@@ -46,6 +46,12 @@ void main() {
     expect(find.bySemanticsLabel('Fit score 100 of 100'), findsOneWidget);
   });
 
+  testWidgets('FitScoreBadge without a score shows a hyphen', (tester) async {
+    await tester.pumpWidget(_wrap(const FitScoreBadge(score: null)));
+    expect(find.text('-'), findsOneWidget);
+    expect(find.bySemanticsLabel('Fit score not available'), findsOneWidget);
+  });
+
   group('deadlineLabel', () {
     final now = DateTime(2026, 11, 1, 9);
     test('unknown', () => expect(deadlineLabel(null, now), 'Deadline unknown'));

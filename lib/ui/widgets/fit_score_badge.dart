@@ -6,7 +6,7 @@ import '../../core/theme/status_colors.dart';
 import '../../core/theme/tokens.dart';
 
 /// Fit score 0 to 100 as a ring (coloured by band) plus the number (tabular
-/// figures so lists don't jitter). `null` shows a dash for "not scored yet".
+/// figures so lists don't jitter). `null` shows a hyphen for "not scored yet".
 /// The ring fills in when it first appears, unless animations are off.
 class FitScoreBadge extends StatelessWidget {
   const FitScoreBadge({
@@ -46,6 +46,7 @@ class FitScoreBadge extends StatelessWidget {
         ? marks.reviewMark
         : marks.noBidMark;
     final target = value == null ? 0.0 : value / 100;
+    final ringWidth = stroke ?? (size / 10).clamp(4.0, 12.0);
     final still = reduceMotion(context);
     final text = Theme.of(context).textTheme;
     final numberStyle = (size >= 80 ? text.headlineMedium : text.labelLarge)
@@ -72,17 +73,18 @@ class FitScoreBadge extends StatelessWidget {
               curve: Motion.emphasized,
               builder: (context, v, _) => CircularProgressIndicator(
                 value: v,
-                strokeWidth: stroke ?? (size / 10).clamp(4, 12),
+                strokeWidth: ringWidth,
                 strokeCap: StrokeCap.round,
                 backgroundColor: track ?? b.surface2,
                 color: ring,
                 constraints: BoxConstraints.tight(Size.square(size)),
               ),
             ),
-            Column(
+            _RingText(
+              inset: ringWidth,
               mainAxisSize: MainAxisSize.min,
               children: [
-                Text(value?.toString() ?? '–', style: numberStyle),
+                Text(value?.toString() ?? '-', style: numberStyle),
                 if (label != null)
                   Text(
                     label!,
@@ -97,6 +99,29 @@ class FitScoreBadge extends StatelessWidget {
       ),
     );
   }
+}
+
+/// The number and caption inside the ring. Large text would push them past
+/// the ring, so they shrink to fit; at normal sizes nothing changes.
+class _RingText extends StatelessWidget {
+  const _RingText({
+    required this.inset,
+    required this.mainAxisSize,
+    required this.children,
+  });
+
+  final double inset;
+  final MainAxisSize mainAxisSize;
+  final List<Widget> children;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: EdgeInsets.all(inset),
+    child: FittedBox(
+      fit: BoxFit.scaleDown,
+      child: Column(mainAxisSize: mainAxisSize, children: children),
+    ),
+  );
 }
 
 /// Spacing helper kept here so the badge's sizing stays on the 4 dp grid.

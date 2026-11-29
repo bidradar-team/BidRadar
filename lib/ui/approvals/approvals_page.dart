@@ -2,12 +2,14 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 
+import '../../core/firebase/firebase_bootstrap.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/theme/tokens.dart';
 import '../../data/models/models.dart';
 import '../pipeline/approval_dialog.dart';
 import '../pipeline/pipeline_page.dart' show BidCard;
 import '../pipeline/pipeline_view_model.dart';
+import '../session/session_providers.dart';
 import '../widgets/app_header.dart';
 import '../widgets/state_views.dart';
 
@@ -19,6 +21,13 @@ class ApprovalsPage extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    // The router checks the role when Approvals is opened, but not for a
+    // page brought back after Android killed the app, or when the role
+    // changes while the page is open. Without Firebase there are no roles.
+    final notOwner =
+        ref.watch(firebaseReadyProvider) &&
+        ref.watch(currentRoleProvider) != UserRole.owner;
+    if (notOwner) return const _OwnerOnly();
     final loadError = ref.watch(bidsProvider).error;
     if (loadError != null) {
       return GradientBackground(
@@ -106,4 +115,21 @@ class ApprovalsPage extends ConsumerWidget {
       ),
     );
   }
+}
+
+/// Shown instead of the decisions to anyone who is not the owner.
+class _OwnerOnly extends StatelessWidget {
+  const _OwnerOnly();
+
+  @override
+  Widget build(BuildContext context) => const GradientBackground(
+    child: Scaffold(
+      appBar: BrandAppBar(title: 'Approvals'),
+      body: EmptyState(
+        icon: Icons.lock_outline,
+        title: 'Only the owner approves bids',
+        message: "Ask the owner to approve from the bid's own page.",
+      ),
+    ),
+  );
 }

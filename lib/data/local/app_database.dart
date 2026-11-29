@@ -180,9 +180,11 @@ class CacheWriteResult {
     required this.added,
     required this.updated,
     required this.duplicates,
+    this.extended = const [],
   });
 
-  /// Never seen before, by ID or by text.
+  /// Never seen before, by ID or by text. A tender a change notice in the
+  /// same batch extended is listed here with the later deadline.
   final List<Tender> added;
 
   /// Same ID seen before; the cached copy was refreshed.
@@ -191,6 +193,11 @@ class CacheWriteResult {
   /// A different ID with identical notice text (for example the same tender
   /// on two sources). Not stored.
   final List<Tender> duplicates;
+
+  /// Stored before this batch, and a change notice moved the deadline
+  /// later (see [TenderCache.upsertAll]). Also in [updated]. The sync moves
+  /// the shared tender's deadline to match.
+  final List<Tender> extended;
 }
 
 /// Repository over [AppDatabase]. Dedup key: `source+sourceId`, then
@@ -231,14 +238,24 @@ class TenderCache {
         await _db.into(_db.cachedTenders).insertOnConflictUpdate(_companion(t));
       }
       // After every row is written, so a re-fetched original cannot undo it.
+      final extended = <String, Tender>{}; // by ID, the latest merge wins
       for (final d in duplicates) {
-        final refreshed = await _takeLaterDeadline(d);
-        if (refreshed != null) updated.add(refreshed);
+        final merged = await _takeLaterDeadline(d);
+        if (merged == null) continue;
+        final i = added.indexWhere((a) => a.id == merged.id);
+        if (i >= 0) {
+          // New in this batch: its first save carries the later deadline.
+          added[i] = merged;
+        } else {
+          updated.add(merged);
+          extended[merged.id] = merged;
+        }
       }
       return CacheWriteResult(
         added: added,
         updated: updated,
         duplicates: duplicates,
+        extended: extended.values.toList(),
       );
     });
   }

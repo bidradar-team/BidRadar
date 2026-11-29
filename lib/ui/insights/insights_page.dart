@@ -2,6 +2,7 @@ import 'package:fl_chart/fl_chart.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../core/text/text_utils.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/theme/motion.dart';
 import '../../core/theme/status_colors.dart';
@@ -113,6 +114,9 @@ class InsightsPage extends ConsumerWidget {
   }
 }
 
+/// A ring with no value yet shows this; screen readers hear "not available".
+const _noValue = '-';
+
 /// The black hero card: win rate, open bids and AI agreement as rings.
 class _StatRow extends StatelessWidget {
   const _StatRow({required this.stats});
@@ -121,7 +125,7 @@ class _StatRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final b = context.brand;
-    String pct(double? v) => v == null ? '–' : '${(v * 100).round()}%';
+    String pct(double? v) => v == null ? _noValue : '${(v * 100).round()}%';
     final open = stats.open + stats.decided == 0
         ? null
         : stats.open / (stats.open + stats.decided);
@@ -191,7 +195,7 @@ class _Stat extends StatelessWidget {
     final b = context.brand;
     final target = ring ?? 0;
     return Semantics(
-      label: '$label $value. $detail',
+      label: '$label ${value == _noValue ? 'not available' : value}. $detail',
       excludeSemantics: true,
       child: Column(
         children: [
@@ -402,7 +406,7 @@ class _FitChart extends StatelessWidget {
                 getTooltipColor: (_) => scheme.inverseSurface,
                 getTooltipItem: (g, _, rod, _) => BarTooltipItem(
                   'Fit ${InsightsStats.bandLabels[g.x]}: '
-                  '${rod.toY.toInt()} tenders',
+                  '${TextUtils.count(rod.toY.toInt(), 'tender', 'tenders')}',
                   TextStyle(color: scheme.onInverseSurface),
                 ),
               ),

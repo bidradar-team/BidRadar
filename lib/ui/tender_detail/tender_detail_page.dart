@@ -587,11 +587,15 @@ class _CriterionTile extends StatelessWidget {
                 color: quoteColor,
               ),
               const SizedBox(width: Space.xs),
-              Text(
-                c.quoteVerified
-                    ? 'Quote found in the notice'
-                    : 'Quote NOT found in the notice',
-                style: theme.textTheme.labelMedium?.copyWith(color: quoteColor),
+              Expanded(
+                child: Text(
+                  c.quoteVerified
+                      ? 'Quote found in the notice'
+                      : 'Quote NOT found in the notice',
+                  style: theme.textTheme.labelMedium?.copyWith(
+                    color: quoteColor,
+                  ),
+                ),
               ),
             ],
           ),

@@ -64,6 +64,7 @@ class FakeSource implements TenderSource {
 
 class FakeStore implements SyncStore {
   final tenders = <Tender>[];
+  final extended = <Tender>[];
   final verdicts = <Verdict>[];
   Object? failWith;
   bool hang = false;
@@ -73,6 +74,13 @@ class FakeStore implements SyncStore {
     if (hang) await Completer<void>().future;
     if (failWith != null) throw failWith!;
     tenders.addAll(t);
+  }
+
+  @override
+  Future<void> extendDeadlines(List<Tender> t) async {
+    if (hang) await Completer<void>().future;
+    if (failWith != null) throw failWith!;
+    extended.addAll(t);
   }
 
   @override
@@ -159,6 +167,81 @@ void main() {
       expect(store.verdicts, isEmpty, reason: 'verdicts are append-only');
     },
   );
+
+  group('a TED change notice (new number, same text, later deadline)', () {
+    Tender notice(String id, Duration closesIn, {String buyer = 'Buyer'}) =>
+        Tender(
+          source: TenderSourceType.ted,
+          sourceId: id,
+          title: 'Hospital system',
+          buyer: buyer,
+          country: 'LKA',
+          cpvCodes: const ['72200000'],
+          deadline: now.add(closesIn),
+          noticeText: 'same notice',
+          textHash: 'hash-same',
+          url: 'https://ted.europa.eu/$id',
+          fetchedAt: now,
+        );
+
+    test('moves the shared deadline of the tender already saved', () async {
+      ted.result = () => [notice('1-2026', const Duration(days: 5))];
+      await sync().run(company: company, profile: profile);
+      expect(store.tenders.map((t) => t.id), contains('ted_1-2026'));
+
+      store.tenders.clear();
+      ted.result = () => [notice('2-2026', const Duration(days: 20))];
+      final r = await sync().run(company: company, profile: profile);
+
+      expect(r.added, 0, reason: 'the change notice is not a new tender');
+      expect(store.tenders, isEmpty);
+      expect(store.extended.map((t) => t.id), ['ted_1-2026']);
+      expect(store.extended.single.deadline, now.add(const Duration(days: 20)));
+      expect(
+        (await cache.byId('ted_1-2026'))!.deadline,
+        now.add(const Duration(days: 20)),
+      );
+    });
+
+    test('an earlier date or another buyer moves nothing', () async {
+      ted.result = () => [notice('1-2026', const Duration(days: 5))];
+      await sync().run(company: company, profile: profile);
+      ted.result = () => [
+        notice('2-2026', const Duration(days: 3)),
+        notice('3-2026', const Duration(days: 30), buyer: 'Other council'),
+      ];
+      await sync().run(company: company, profile: profile);
+      expect(store.extended, isEmpty);
+    });
+
+    test('in the same fetch, the first save carries the later date', () async {
+      ted.result = () => [
+        notice('1-2026', const Duration(days: 5)),
+        notice('2-2026', const Duration(days: 20)),
+      ];
+      await sync().run(company: company, profile: profile);
+      final saved = store.tenders.singleWhere(
+        (t) => t.source == TenderSourceType.ted,
+      );
+      expect(saved.id, 'ted_1-2026');
+      expect(saved.deadline, now.add(const Duration(days: 20)));
+      expect(store.extended, isEmpty, reason: 'nothing to move afterwards');
+    });
+
+    test('a failed deadline write is reported like any cloud save', () async {
+      ted.result = () => [notice('1-2026', const Duration(days: 5))];
+      await sync().run(company: company, profile: profile);
+      store.failWith = Exception('permission-denied');
+      ted.result = () => [notice('2-2026', const Duration(days: 20))];
+      final r = await sync().run(company: company, profile: profile);
+      expect(r.errors.single, 'Cloud save: permission denied');
+      expect(
+        (await cache.byId('ted_1-2026'))!.deadline,
+        now.add(const Duration(days: 20)),
+        reason: 'the phone keeps the later date',
+      );
+    });
+  });
 
   test('one failing source is reported; the other still syncs', () async {
     wb.result = () => throw NetworkException('down');

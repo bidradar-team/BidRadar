@@ -63,7 +63,23 @@ class _ApprovalDialogState extends State<_ApprovalDialog> {
 
   @override
   Widget build(BuildContext context) => AlertDialog(
-    title: const Text('Approve this bid?'),
+    // Cancel is the close button in the title, so Reject and Approve fit in
+    // 1 row on a phone. At large text they stack, with Approve on top.
+    titlePadding: const EdgeInsets.fromLTRB(Space.xl, Space.md, Space.sm, 0),
+    title: Row(
+      children: [
+        const Expanded(child: Text('Approve this bid?')),
+        IconButton(
+          tooltip: 'Cancel',
+          icon: const Icon(Icons.close_rounded),
+          onPressed: () => Navigator.pop(context),
+        ),
+      ],
+    ),
+    // At 200% text the note and buttons need more height than a phone has.
+    scrollable: true,
+    actionsOverflowDirection: VerticalDirection.up,
+    actionsOverflowButtonSpacing: Space.sm,
     content: Column(
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -83,10 +99,6 @@ class _ApprovalDialogState extends State<_ApprovalDialog> {
       ],
     ),
     actions: [
-      TextButton(
-        onPressed: () => Navigator.pop(context),
-        child: const Text('Cancel'),
-      ),
       OutlinedButton(
         onPressed: () => _done(ApprovalDecision.rejected),
         child: const Text('Reject'),
