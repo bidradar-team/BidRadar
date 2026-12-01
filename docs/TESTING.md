@@ -51,7 +51,7 @@ Both devices ran a debug build against the live Firebase project, with App Check
 | Camera preview and scan (sample notice) | Pass | |
 
 **Re-run after the 27 Nov 2026 fixes.** These rows were checked before the fixes and need checking again with the new build and the newly deployed rules:
-- Invite and join across 2 phones: the bid manager's email must now be verified first.
+- Invite and join across 2 phones: the bid manager's email must now be verified first. Result: Pass, 1 Dec 2026, Samsung Galaxy S10, checked by Dinuja.
 - Ask for approval and approve across 2 phones: the rules now check every bid write, and approving needs a connection.
 - Background sync notification: it now uses a white status bar icon.
 - Camera and sample scan: the camera is released when the app leaves the foreground, and the sample notice now closes on 30 June 2027.
