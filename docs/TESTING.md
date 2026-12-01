@@ -54,8 +54,8 @@ Both devices ran a debug build against the live Firebase project, with App Check
 - Invite and join across 2 phones: the bid manager's email must now be verified first.
 - Ask for approval and approve across 2 phones: the rules now check every bid write, and approving needs a connection. Result: Pass, 1 Dec 2026, Samsung Galaxy A12 (Android 12), checked by Sewmin.
 - Background sync notification: it now uses a white status bar icon.
-- Camera and sample scan: the camera is released when the app leaves the foreground, and the sample notice now closes on 30 June 2027.
-- Notification permission: it is now asked when the main pages first open, not after the first sync.
+- Camera and sample scan: the camera is released when the app leaves the foreground, and the sample notice now closes on 30 June 2027. Result: Pass, 1 Dec 2026, Samsung Galaxy A12 (Android 12), checked by Sewmin.
+- Notification permission: it is now asked when the main pages first open, not after the first sync. Result: Not checked, 1 Dec 2026, Samsung Galaxy A12 (Android 12): Android 12 has no notification permission prompt, so this needs an Android 13 or newer phone. Checked by Sewmin.
 
 ### Bugs found and fixed in Phase 4
 - **Sign-in buttons:** they were drawn disabled for the first frames, because `build()` was async. The contrast check caught it.
